@@ -23,6 +23,7 @@ const { normalizeIntl } = require(path.join(ROOT, 'workflows/src/normalize-intl'
 const { extractFromPage, candidateUrls } = require(path.join(ROOT, 'workflows/src/extract-contacts'));
 const { scoreIntlLead } = require(path.join(ROOT, 'workflows/src/score-intl'));
 const { parseSheetId } = require(path.join(ROOT, 'workflows/src/sheet-id'));
+require(path.join(ROOT, 'workflows/src/fetch-crash-guard')).installFetchCrashGuard();
 
 const arg = (n, d) => {
   const hit = process.argv.find((a) => a.startsWith(`--${n}=`));

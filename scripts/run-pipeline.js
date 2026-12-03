@@ -25,6 +25,7 @@ const { normalizeOverpass } = require(path.join(ROOT, 'workflows/src/normalize-o
 const { extractFromPage, candidateUrls } = require(path.join(ROOT, 'workflows/src/extract-contacts'));
 const { scoreWebLead, scoreNoWebLead } = require(path.join(ROOT, 'workflows/src/score-leads'));
 const { parseSheetId } = require(path.join(ROOT, 'workflows/src/sheet-id'));
+require(path.join(ROOT, 'workflows/src/fetch-crash-guard')).installFetchCrashGuard();
 
 // config.json holds local identifiers and is gitignored, so CI supplies the
 // same values through the environment instead.
