@@ -61,17 +61,30 @@ class Sheet {
     return new Sheet(spreadsheetId, await getToken(key));
   }
 
+  // Google allows 60 write requests per minute per user. Both pipelines share
+  // one service account, so a busy moment can hit that limit and get a 429.
+  // A 429 means the request was refused, not applied, so it is safe to wait
+  // for the per-minute window to roll over and send it again. Server errors
+  // are retried for reads only: a write that errored may still have landed,
+  // and repeating an append would duplicate rows.
   async api(path, method = 'GET', body) {
-    const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    const waits = [20000, 40000, 65000];
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) return json;
+      const retryable = res.status === 429 || (method === 'GET' && res.status >= 500);
+      if (retryable && attempt < waits.length) {
+        console.error(`      sheets ${res.status} on ${method}, retrying in ${waits[attempt] / 1000}s`);
+        await new Promise((r) => setTimeout(r, waits[attempt]));
+        continue;
+      }
       throw new Error(`${method} ${path} -> ${res.status} ${JSON.stringify(json.error || json).slice(0, 300)}`);
     }
-    return json;
   }
 
   /** Whole tab as objects keyed by header. */
